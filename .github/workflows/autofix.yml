@@ -38,7 +38,7 @@ jobs:
           persist-credentials: false
       # Only for repos that lock their tools with uv; hooks sync on demand.
       - if: hashFiles('uv.lock') != ''
-        uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+        uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
         with:
           enable-cache: false # no cache poisoning surface in a fix workflow
       - uses: j178/prek-action@ffc18817213fd6a7359ef0c4a8f3bcbc1590bee2 # v3.1.2
