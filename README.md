@@ -1,13 +1,13 @@
-# LedFx
+# LedFx's .github repository
 
-## Background
-_LedFx wants to deliver easy, intuitive and responsive realtime audio analysis and RGB LED strip effect generation to the masses._
+What the repositories of the LedFx organization share.
 
-## Currently Status
-- We're attempting a re-write using Go due to performance issues on low power devices (RPi's) using python, and because a lot of us want to learn Go!
-
-## Who We Are:
- - [Contributors](https://github.com/LedFx/LedFx/blob/master/AUTHORS.rst)
+| | |
+| --- | --- |
+| [How LedFx works](docs/how-ledfx-works.md) | Which repository does what, and how a change gets to a release |
+| [Repository settings](docs/repository-settings.md) | How the repositories that publish to PyPI are set, why, and the tool that checks it |
+| [Security policy](SECURITY.md) | For each repository without one of its own |
+| [`profile/README.md`](profile/README.md) | The text on [the organization's page](https://github.com/LedFx) |
 
 ## Auto-fix (autofix.ci)
 

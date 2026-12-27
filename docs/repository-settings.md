@@ -1,0 +1,75 @@
+# Settings of the repositories that publish to PyPI
+
+LedFx and its libraries are set the same way. The values are in
+[`settings/pypi-repositories.json`](../settings/pypi-repositories.json), and
+[`tools/repo_settings.py`](../tools/repo_settings.py) compares GitHub with them:
+
+```bash
+python3 tools/repo_settings.py                            # what differs
+python3 tools/repo_settings.py --apply samplerate-ledfx   # set one right
+python3 -m unittest discover tests                        # the tool's own tests
+```
+
+It needs `gh`, logged in as an admin of the organization. It deletes nothing: what
+the standard doesn't know (another ruleset, an old PyPI token) is only reported.
+Change a setting in the file first, by pull request, and then apply it. A change made
+by hand on GitHub shows up as a difference the next time.
+
+## The standard, and why
+
+| Setting | Value | Why |
+| --- | --- | --- |
+| Merging | Squash only, with the pull request's title as the commit | release-please makes the version and the changelog from these titles |
+| Required checks | `CI passed` and `Conventional PR title` | `CI passed` waits for every job that the change needs, so jobs can be renamed or added without a change here |
+| Approving reviews | None required | There are few maintainers, nobody can approve their own pull request, and dependency updates merge themselves once CI is green |
+| Open review threads | Must be resolved | A finding gets an answer before the merge |
+| Who can go around the rules of `main` | Admins, only through a pull request | Nobody pushes to `main` directly |
+| Branches | Deleted after the merge | |
+| Release tags `v*` | Made only by admins and the ledfx-automation app. Nobody else can move or delete one | A tag starts a release |
+| Environment `pypi` | Only for tags `v*`, and a maintainer approves each run | Nothing reaches PyPI without a person's yes |
+| Releases | Immutable | The files and the tag of a release stay what they were |
+| Token of the workflows | Read only | Each job asks for what it needs |
+| Runs for people from outside | Wait for approval | Their code runs only after somebody has read it |
+| Secret scanning, push protection | On | |
+| Dependabot alerts | On | Renovate reads them for security updates |
+| Dependabot security updates | Off | Renovate opens them already, and two pull requests for one update get in each other's way |
+| Private vulnerability reports | On | See the [security policy](../SECURITY.md) |
+| Wiki | Off | The docs are in the repository |
+
+## Publishing to PyPI
+
+- PyPI trusts the workflow itself ([Trusted Publishing](https://docs.pypi.org/trusted-publishers/)).
+  No repository needs a PyPI token.
+- PyPI knows a publisher by repository, workflow file and environment. So the names
+  below stay as they are, although they differ: whoever renames one has to register
+  it on PyPI first.
+- The steps of the publishing job come from [release-ci](https://github.com/LedFx/release-ci).
+
+| Repository | On PyPI | Workflow | Environment |
+| --- | --- | --- | --- |
+| [LedFx](https://github.com/LedFx/LedFx) | `ledfx` | `ci.yml` | `production` |
+| [aubio-ledfx](https://github.com/LedFx/aubio-ledfx) | `aubio-ledfx` | `build.yml` | `pypi` |
+| [audio-hotplug](https://github.com/LedFx/audio-hotplug) | `audio-hotplug` | `publish.yml` | `pypi` |
+| [ledfx-senders](https://github.com/LedFx/ledfx-senders) | `ledfx-senders` | `ci.yml` | `pypi` |
+| [pyfastnoiselite-ledfx](https://github.com/LedFx/pyfastnoiselite-ledfx) | `pyfastnoiselite-ledfx` | `build.yml` | `pypi` |
+| [samplerate-ledfx](https://github.com/LedFx/samplerate-ledfx) | `samplerate-ledfx` | `ci.yml` | `pypi` |
+
+## Where LedFx itself differs
+
+- Its `main` takes changes through a merge queue, which tests a pull request together
+  with those ahead of it. Its rulesets are its own, and the tool leaves them alone.
+- The text of the pull request goes into the commit.
+- It keeps its wiki.
+
+## A new library
+
+1. Name it `NAME-ledfx` if it is a fork, keep the name for `import`, and say at the top
+   of the README why the fork exists and who made the original.
+2. Support the Python versions that LedFx supports, from 3.11 on.
+3. Take `release-please.yml`, `pr-title.yml`, `autofix.yml` and `runner-retry.yml` from
+   [samplerate-ledfx](https://github.com/LedFx/samplerate-ledfx/tree/main/.github/workflows),
+   extend [renovate-config](https://github.com/LedFx/renovate-config), and have one job
+   called `CI passed`.
+4. Add the repository to the settings file, and run the tool with `--apply`.
+5. Register the Trusted Publisher on PyPI, before the first release.
+6. Add it to the tables here and in [how LedFx works](how-ledfx-works.md).
