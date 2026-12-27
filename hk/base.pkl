@@ -21,7 +21,8 @@ local conflict_marker = #"(?m)^([<]{7}|[>]{7})( |\r?$)|^[|]{7} \S"#
 
 // Fails with each file, line number and line. Its input is the list of files.
 local no_conflict_markers =
-  "with([.[] as $file | load_str($file) | select(test(\"\(conflict_marker)\"))"
+  #"with([split("\n") | .[] as $file | load_str($file)"#
+  + " | select(test(\"\(conflict_marker)\"))"
   + #" | split("\n") | to_entries | .[]"#
   + " | select(.value | test(\"\(conflict_marker)\"))"
   + #" | $file + ":" + (.key + 1 | tostring) + ": " + (.value | trim)]"#
@@ -34,8 +35,10 @@ steps {
   // Not hk's own, which takes "=======" for a conflict, or looks only during a merge.
   ["merge-conflict"] {
     types = List("text")
-    stdin = "{{ files_list }}" // as JSON
-    check = new Command { argv = List("yq", "-p", "json", no_conflict_markers) }
+    // One name a line, as a YAML text. "{{files_list}}" alone looks like JSON, but
+    // has \u{a0} for a no-break space, which yq refuses.
+    stdin = "|2-\n  {{ files_list | join(sep='\n  ') }}"
+    check = new Command { argv = List("yq", "-p", "yaml", no_conflict_markers) }
   }
   ["yaml"] {
     types = List("yaml")
