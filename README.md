@@ -20,10 +20,9 @@ that names a commit of this repository:
 amends "hk:/git/github.com/LedFx/.github@<commit sha>/hk/base.pkl"
 ```
 
-That gives it `hk check` and `hk fix`. `hk install --mise`, which is `mise run setup`
-where a repository has that task, also has git check each commit in your clone. That
-check never changes a file by itself. hk fetches the commit once and then works offline.
-Renovate offers newer commits.
+That gives it `hk check` and `hk fix`. To have git check each commit in your clone as
+well, run `hk install --mise` there once. That check never changes a file by itself. hk
+fetches the commit once and then works offline. Renovate offers newer commits.
 
 | Step | What it runs | What the repository needs |
 | --- | --- | --- |
@@ -50,9 +49,9 @@ steps {
 }
 ```
 
-To change this repository, install [mise](https://mise.jdx.dev). `mise run setup` has
-git check each commit, and `mise run check` and `mise run test` run everything. hk has no build for Intel Macs: there, leave
-the checks to CI.
+To change this repository, install [mise](https://mise.jdx.dev). `mise run setup` runs
+`hk install --mise` here, and `mise run check` and `mise run test` run everything. hk has
+no build for Intel Macs: there, leave the checks to CI.
 
 ## Auto-fix (autofix.ci)
 
