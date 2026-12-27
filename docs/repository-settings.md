@@ -1,6 +1,7 @@
 # Settings of the repositories that publish to PyPI
 
-LedFx and its libraries are set the same way. The values are in
+LedFx, its libraries and [release-ci](https://github.com/LedFx/release-ci), whose code
+publishes them, are set the same way. The values are in
 [`settings/pypi-repositories.json`](../settings/pypi-repositories.json), and
 [`tools/repo_settings.py`](../tools/repo_settings.py) compares GitHub with them:
 
@@ -60,6 +61,11 @@ by hand on GitHub shows up as a difference the next time.
   with those ahead of it. Its rulesets are its own, and the tool leaves them alone.
 - The text of the pull request goes into the commit.
 - It keeps its wiki.
+
+## Where release-ci differs
+
+It publishes nothing to PyPI, so it has no environment. Its tags are still protected:
+they name the code that runs when a library is published.
 
 ## A new library
 

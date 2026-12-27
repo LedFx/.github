@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare LedFx's PyPI repositories with settings/pypi-repositories.json.
+"""Compare LedFx's release repositories with settings/pypi-repositories.json.
 
     python3 tools/repo_settings.py                      show what differs
     python3 tools/repo_settings.py samplerate-ledfx     only this repository
@@ -150,9 +150,10 @@ class Repository:
             self.want["security"], self.security(repository), "security"
         )
         lines += differences(self.want["actions"], self.actions(), "actions")
-        lines += differences(
-            self.want["environment"], self.environment(), "environment"
-        )
+        if self.want["environment"]:
+            lines += differences(
+                self.want["environment"], self.environment(), "environment"
+            )
         if self.want["rulesets"] != "own":
             have = self.rulesets()
             for want in self.want["rulesets"]:
@@ -238,7 +239,8 @@ class Repository:
             policy,
         )
         gh("PUT", f"{self.path}/actions/permissions/workflow", actions)
-        self.apply_environment(self.want["environment"])
+        if self.want["environment"]:
+            self.apply_environment(self.want["environment"])
         if self.want["rulesets"] != "own":
             have = self.rulesets()
             for want in self.want["rulesets"]:
