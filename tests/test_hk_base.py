@@ -33,6 +33,25 @@ jobs:
     steps:
       - run: echo hello
 """
+ACTION = """\
+name: Test
+description: Test
+runs:
+  using: composite
+  steps:
+    - run: echo hello
+      shell: bash
+"""
+DEPENDABOT = """\
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /
+    insecure-external-code-execution: allow
+    schedule:
+      interval: daily
+"""
+# A package that can't be built, because the checks need only ruff.
 PYPROJECT = """\
 [project]
 name = "example"
@@ -41,19 +60,34 @@ requires-python = ">=3.11"
 
 [dependency-groups]
 dev = ["ruff==0.17.6"]
+
+[build-system]
+requires = []
+build-backend = "missing"
+
+[tool.ruff]
+extend-exclude = ["skipped.py"]
 """
+SKIPPED = "import os\na  =  1\n"
 
 # What every step has to let through.
 CLEAN = {
+    ".github/actions/test/action.yml": ACTION,
     ".github/workflows/test.yml": WORKFLOW,
     # A finding of medium severity, which isn't refused.
     ".github/workflows/medium.yml": WORKFLOW.replace("permissions: {}\n", ""),
     ".github/zizmor.yml": "rules: {}\n",
     "a file.py": 'print("hello")\n',
     "stub.pyi": "x: int\n",
+    "skipped.py": SKIPPED,
+    "comment.jsonc": '{"a": 1} // one\n',
+    "folder/comment.json5": "{a: 1} // one\n",
     "data.json": '{"a": [{"b": 1}, {"b": 2}]}\n',
+    # Only the syntax counts, not what a schema says.
+    "schema.json": '{"type": "array"}\n',
+    "taplo.toml": '[schema]\npath = "./schema.json"\n',
     "data.toml": "day = 2026-01-01\n\n[[a]]\nb = 1\n\n[[a]]\nb = 2\n",
-    "data.yaml": "x: &x\n  a: 1\ny:\n  <<: *x\n  b: !secret c\n",
+    "data.yaml": "x: &x\n  a: 1\ny:\n  <<: *x\n  b: !secret c\nz: !a {b: 1, c: 2}\n",
     # Seven signs, as in a conflict.
     "heading.rst": "Heading\n=======\n",
 }
@@ -65,6 +99,7 @@ BAD = [
     ("newlines", "a.txt", "a\n\n"),
     ("yaml", "bad.yml", "a: [1\n"),
     ("yaml", "bad.yml", "a:\n  b: 1\n  b: 2\n"),
+    ("yaml", "bad.yml", "a: !b {c: 1, c: 2}\n"),
     ("yaml", "bad.yml", "a: 1\n---\nb: 2\n"),
     ("toml", "bad.toml", "a = [1\n"),
     ("toml", "bad.toml", "a = 1\na = 2\n"),
@@ -81,6 +116,11 @@ BAD = [
         ".github/workflows/bad.yml",
         WORKFLOW.replace("on: push", "on:\n  push:\n    branch: main"),
     ),
+    (
+        "actionlint",
+        ".github/workflows/bad.yaml",
+        WORKFLOW.replace("on: push", "on:\n  push:\n    branch: main"),
+    ),
     # Only shellcheck sees this, through actionlint.
     (
         "actionlint",
@@ -92,6 +132,22 @@ BAD = [
         ".github/workflows/bad.yml",
         WORKFLOW.replace("on: push", "on: pull_request_target"),
     ),
+    (
+        "zizmor",
+        ".github/workflows/bad.yaml",
+        WORKFLOW.replace("on: push", "on: pull_request_target"),
+    ),
+    (
+        "zizmor",
+        "folder/action.yml",
+        ACTION.replace("hello", "${{ github.event.issue.title }}"),
+    ),
+    (
+        "zizmor",
+        "action.yaml",
+        ACTION.replace("hello", "${{ github.event.issue.title }}"),
+    ),
+    ("zizmor", ".github/dependabot.yml", DEPENDABOT),
 ]
 
 
@@ -176,8 +232,9 @@ class HkBase(unittest.TestCase):
         for step, name, text in BAD:
             with self.subTest(step=step, text=text):
                 self.write({name: text})
-                self.assertEqual(self.failed("check", "--all"), {step})
+                failed = self.failed("check", "--all")
                 (self.repo / name).unlink()
+                self.assertEqual(failed, {step})
 
     def test_yaml_and_json_errors_name_the_file(self) -> None:
         self.write({"a.yml": "a: 1\n", "b.yml": "b: 1\nb: 2\n"})
@@ -206,6 +263,7 @@ class HkBase(unittest.TestCase):
                 "a.txt": "a  \nb",
                 "a.py": "import os\na  =  1\n",
                 "b.py": "b  =  missing\n",
+                "skipped.py": SKIPPED,
                 "bad.yml": "a: 1\na: 2\n",
             }
         )
@@ -213,6 +271,36 @@ class HkBase(unittest.TestCase):
         self.assertEqual(self.read("a.txt"), "a\nb\n")
         self.assertEqual(self.read("a.py"), "a = 1\n")
         self.assertEqual(self.read("b.py"), "b = missing\n")
+        self.assertEqual(self.read("skipped.py"), SKIPPED)
+
+    def test_ruff_formats_after_its_own_fixes(self) -> None:
+        self.write({"a.py": "a = 1\n"})
+        plan = self.run_in(self.repo, "hk", "fix", "--all", "--plan", "--json")
+        steps = {step["name"]: step for step in json.loads(plan.stdout)["steps"]}
+        self.assertEqual(steps["ruff-format"]["dependsOn"], ["ruff-check"])
+
+    def test_ruff_leaves_an_old_lock_file_alone(self) -> None:
+        self.lock_ruff()
+        self.write(
+            {"a.py": "a = 1\n", "pyproject.toml": PYPROJECT.replace("1.0.0", "2.0.0")}
+        )
+        lock = self.read("uv.lock")
+        self.assertEqual(self.failed("check", "--all"), set())
+        self.assertEqual(self.failed("fix", "--all"), set())
+        self.assertEqual(self.read("uv.lock"), lock)
+
+    def test_actionlint_fails_without_shellcheck(self) -> None:
+        tools = self.folder / "tools"
+        tools.mkdir()
+        for tool in {*TOOLS, "sh"} - {"shellcheck"}:
+            (tools / tool).symlink_to(str(shutil.which(tool)))
+        self.env["PATH"] = str(tools)
+        self.write({".github/workflows/test.yml": WORKFLOW, ".github/zizmor.yml": "rules: {}\n"})
+        self.assertEqual(self.failed("check", "--all"), {"actionlint"})
+
+    def test_zizmor_needs_its_configuration(self) -> None:
+        self.write({".github/workflows/test.yml": WORKFLOW})
+        self.assertEqual(self.failed("check", "--all"), {"zizmor"})
 
     def test_a_commit_is_checked_as_staged_and_changes_nothing(self) -> None:
         good, bad = "a: 1\n", "a: 1  \na: 2\n"

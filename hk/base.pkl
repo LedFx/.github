@@ -11,7 +11,7 @@ local ruff = List("uv", "run", "--frozen", "--only-group", "dev", "ruff")
 // yq alone would let these two through.
 local one_document_without_duplicate_keys =
   #"with(select(document_index > 0); . = error(filename + ": more than one document"))"#
-  + #" | with(.. | select(tag == "!!map" and (keys | length) != (keys | unique | length));"#
+  + #" | with(.. | select(kind == "map" and (keys | length) != (keys | unique | length));"#
   + #" . = error(filename + ": duplicate key"))"#
   + " | select(false)" // print nothing
 
@@ -36,6 +36,7 @@ steps {
   }
   ["json"] {
     types = List("json")
+    exclude = List("**/*.json5", "**/*.jsonc") // these may have comments
     check = new Command {
       argv = List("yq", "-p", "json", "-o", "json", one_document_without_duplicate_keys, "{{files}}")
     }
@@ -51,10 +52,16 @@ steps {
     check = new Command { argv = ruff + List("format", "--check", "--force-exclude", "{{files}}") }
     fix = new Command { argv = ruff + List("format", "--force-exclude", "{{files}}") }
   }
-  // Runs shellcheck too, when it is on PATH.
-  ["actionlint"] = Builtins.actionlint
+  // actionlint checks less, and doesn't say so, when it can't find shellcheck.
+  ["actionlint"] = (Builtins.actionlint) {
+    check = "shellcheck --version && actionlint {{files}}"
+  }
   ["zizmor"] {
-    glob = List(".github/workflows/*.yml", ".github/workflows/*.yaml")
+    // Every kind of file that zizmor reads.
+    glob =
+      Regex(
+        #"(^|/)(\.github/(workflows/[^/]+|dependabot)|action|\.pre-commit-(config|hooks))\.ya?ml$"#,
+      )
     check = new Command {
       argv =
         List(
@@ -64,7 +71,7 @@ steps {
           ".github/zizmor.yml",
           "--min-severity",
           "high",
-          ".github/workflows/",
+          "{{files}}",
         )
     }
   }
