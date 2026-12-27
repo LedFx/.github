@@ -36,8 +36,9 @@ steps {
   ["merge-conflict"] {
     types = List("text")
     // One name a line, as a YAML text. "{{files_list}}" alone looks like JSON, but
-    // has \u{a0} for a no-break space, which yq refuses.
-    stdin = "|2-\n  {{ files_list | join(sep='\n  ') }}"
+    // has \u{a0} for a no-break space, which yq refuses. The "+" keeps a line break
+    // at the end of a name, or yq would read the file without it.
+    stdin = "|2+\n  {{ files_list | join(sep='\n  ') }}"
     check = new Command { argv = List("yq", "-p", "yaml", no_conflict_markers) }
   }
   ["yaml"] {
