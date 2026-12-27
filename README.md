@@ -26,8 +26,8 @@ itself. hk fetches the commit once and then works offline. Renovate offers newer
 
 | Step | What it runs | What the repository needs |
 | --- | --- | --- |
-| `trailing-whitespace`, `newlines`, `merge-conflict` | hk itself | |
-| `yaml`, `json` | [yq](https://github.com/mikefarah/yq) | `yq` in `mise.toml` |
+| `trailing-whitespace`, `newlines` | hk itself | |
+| `merge-conflict`, `yaml`, `json` | [yq](https://github.com/mikefarah/yq) | `yq` in `mise.toml` |
 | `toml` | [taplo](https://taplo.tamasfe.dev) | `taplo` in `mise.toml` |
 | `ruff-check`, `ruff-format` | [ruff](https://docs.astral.sh/ruff/) from `uv.lock` | `uv` in `mise.toml`, and `ruff` in the group `dev` |
 | `actionlint` | [actionlint](https://github.com/rhysd/actionlint), with shellcheck | `actionlint` and `shellcheck` in `mise.toml` |
@@ -45,6 +45,19 @@ skip_steps = List("newlines")
 steps {
   ["ruff-format"] {
     types = List("python", "markdown")
+  }
+}
+```
+
+`merge-conflict` refuses a line that is `<<<<<<<` or `>>>>>>>`, alone or with a name
+after it, and `|||||||` with a name. It lets `=======` pass, which also underlines a
+heading. A patch that adds such lines passes, because they start with a `+` there. Indent
+a conflict that a document shows, or leave the file out:
+
+```pkl
+steps {
+  ["merge-conflict"] {
+    exclude = List("docs/conflicts.md")
   }
 }
 ```

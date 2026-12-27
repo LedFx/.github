@@ -90,13 +90,28 @@ CLEAN = {
     "data.yaml": "x: &x\n  a: 1\ny:\n  <<: *x\n  b: !secret c\nz: !a {b: 1, c: 2}\n",
     # Seven signs, as in a conflict.
     "heading.rst": "Heading\n=======\n",
+    "windows.rst": "Heading\r\n=======\r\n",
+    "empty row.md": "|||||||\n",
+    "longer.txt": "<<<<<<<< a\n>>>>>>>> b\n",
+    "indented.md": "    <<<<<<< HEAD\n    a\n    =======\n    b\n    >>>>>>> other\n",
+    "adds a conflict.patch": "+<<<<<<< HEAD\n+a\n+=======\n+b\n+>>>>>>> other\n",
+    "binary": "\0\n<<<<<<< HEAD\n",
 }
 
 # One bad file each, and the only step that may refuse it.
 BAD = [
     ("trailing-whitespace", "a.txt", "a  \n"),
+    # The start of a table's row, and no conflict.
+    ("trailing-whitespace", "a.md", "||||||| \n"),
     ("newlines", "a.txt", "a"),
     ("newlines", "a.txt", "a\n\n"),
+    ("merge-conflict", "a.txt", "<<<<<<< HEAD\n"),
+    ("merge-conflict", "a.txt", "<<<<<<<\n"),
+    ("merge-conflict", "a.txt", "a\n>>>>>>> other\n"),
+    ("merge-conflict", "a.txt", "a\n>>>>>>>\n"),
+    ("merge-conflict", "a.txt", "a\r\n>>>>>>>\r\n"),
+    ("merge-conflict", "a.txt", "a\n||||||| 1234567\n"),
+    ("merge-conflict", "a.patch", "<<<<<<< HEAD\n"),
     ("yaml", "bad.yml", "a: [1\n"),
     ("yaml", "bad.yml", "a:\n  b: 1\n  b: 2\n"),
     ("yaml", "bad.yml", "a: !b {c: 1, c: 2}\n"),
@@ -241,7 +256,40 @@ class HkBase(unittest.TestCase):
         done = self.run_in(self.repo, "hk", "check", "--all")
         self.assertIn("b.yml: duplicate key", done.stderr)
 
-    def test_a_conflict_is_refused_during_a_merge(self) -> None:
+    def test_conflict_markers_are_shown_with_file_and_line(self) -> None:
+        self.write(
+            {
+                "a file.txt": "a\n<<<<<<< HEAD\nb\n=======\nc\n>>>>>>> other\n",
+                "it's [ü].txt": "a\r\nb\r\n>>>>>>> other\r\n",
+                # A no-break space, and a "ü" of two characters, as macOS writes it.
+                " \\ \"\u00a0\" & u\u0308.txt": "<<<<<<< HEAD\n",
+            }
+        )
+        done = self.run_in(self.repo, "hk", "check", "--all")
+        for line in (
+            "a file.txt:2: <<<<<<< HEAD",
+            "a file.txt:6: >>>>>>> other",
+            "it's [ü].txt:3: >>>>>>> other",
+            " \\ \"\u00a0\" & u\u0308.txt:1: <<<<<<< HEAD",
+        ):
+            self.assertIn(f"\n{line}\n", done.stderr)
+
+    @unittest.skipIf(
+        os.name == "nt" or os.geteuid() == 0, "chmod keeps nobody from reading here"
+    )
+    def test_a_file_that_cannot_be_read_fails_the_conflict_step(self) -> None:
+        self.write({"a.txt": "a\n"})
+        (self.repo / "a.txt").chmod(0)
+        failed = self.failed("check", "--all", "--step", "merge-conflict")
+        self.assertEqual(failed, {"merge-conflict"})
+
+    @unittest.skipIf(os.name == "nt", "Windows has no such names")
+    def test_a_name_with_a_line_break_is_not_taken_for_another(self) -> None:
+        self.write({"z": "a\n", "z\n": "<<<<<<< HEAD\n"})
+        failed = self.failed("check", "--all", "--step", "merge-conflict")
+        self.assertEqual(failed, {"merge-conflict"})
+
+    def test_a_conflict_is_refused_during_a_merge_and_after_it(self) -> None:
         self.write({"a.txt": "a\n"})
         self.git("add", "--all")
         self.git("commit", "--quiet", "--message=one")
@@ -255,11 +303,15 @@ class HkBase(unittest.TestCase):
         self.assertIn("CONFLICT", merge.stdout)
         self.git("add", "--all")
         self.assertEqual(self.failed("check", "--all"), {"merge-conflict"})
+        self.git("commit", "--quiet", "--message=four")
+        self.assertEqual(self.failed("check", "--all"), {"merge-conflict"})
 
     def test_fix_repairs_what_it_can_and_goes_on_after_a_failure(self) -> None:
         self.lock_ruff()
+        conflict = "<<<<<<< HEAD\na\n=======\nb\n>>>>>>> other\n"
         self.write(
             {
+                "conflict.txt": conflict,
                 "a.txt": "a  \nb",
                 "a.py": "import os\na  =  1\n",
                 "b.py": "b  =  missing\n",
@@ -267,7 +319,10 @@ class HkBase(unittest.TestCase):
                 "bad.yml": "a: 1\na: 2\n",
             }
         )
-        self.assertEqual(self.failed("fix", "--all"), {"ruff-check", "yaml"})
+        self.assertEqual(
+            self.failed("fix", "--all"), {"merge-conflict", "ruff-check", "yaml"}
+        )
+        self.assertEqual(self.read("conflict.txt"), conflict)
         self.assertEqual(self.read("a.txt"), "a\nb\n")
         self.assertEqual(self.read("a.py"), "a = 1\n")
         self.assertEqual(self.read("b.py"), "b = missing\n")
