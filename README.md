@@ -6,7 +6,7 @@ What the repositories of the LedFx organization share.
 | --- | --- |
 | [How LedFx works](docs/how-ledfx-works.md) | Which repository does what, and how a change gets to a release |
 | [Repository settings](docs/repository-settings.md) | How the repositories that publish to PyPI are set, why, and the tool that checks it |
-| [Checks](#checks) | The checks that run before a commit and in CI |
+| [Checks](#checks) | The checks that run in CI, and before a commit if you want |
 | [Security policy](SECURITY.md) | For each repository without one of its own |
 | [`profile/README.md`](profile/README.md) | The text on [the organization's page](https://github.com/LedFx) |
 
@@ -20,8 +20,9 @@ that names a commit of this repository:
 amends "hk:/git/github.com/LedFx/.github@<commit sha>/hk/base.pkl"
 ```
 
-That gives it `hk check`, `hk fix` and a check before each commit, which never
-changes a file by itself. hk fetches the commit once and then works offline.
+That gives it `hk check` and `hk fix`. `hk install --mise`, which is `mise run setup`
+where a repository has that task, also has git check each commit in your clone. That
+check never changes a file by itself. hk fetches the commit once and then works offline.
 Renovate offers newer commits.
 
 | Step | What it runs | What the repository needs |
@@ -49,8 +50,8 @@ steps {
 }
 ```
 
-To change this repository, install [mise](https://mise.jdx.dev), and run
-`mise run check` and `mise run test`. hk has no build for Intel Macs: there, leave
+To change this repository, install [mise](https://mise.jdx.dev). `mise run setup` has
+git check each commit, and `mise run check` and `mise run test` run everything. hk has no build for Intel Macs: there, leave
 the checks to CI.
 
 ## Auto-fix (autofix.ci)
