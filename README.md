@@ -6,8 +6,52 @@ What the repositories of the LedFx organization share.
 | --- | --- |
 | [How LedFx works](docs/how-ledfx-works.md) | Which repository does what, and how a change gets to a release |
 | [Repository settings](docs/repository-settings.md) | How the repositories that publish to PyPI are set, why, and the tool that checks it |
+| [Checks](#checks) | The checks that run before a commit and in CI |
 | [Security policy](SECURITY.md) | For each repository without one of its own |
 | [`profile/README.md`](profile/README.md) | The text on [the organization's page](https://github.com/LedFx) |
+
+## Checks
+
+[`hk/base.pkl`](hk/base.pkl) holds the checks that the repositories share, for
+[hk](https://hk.jdx.dev) 2.17.0 or newer. A repository takes them with an `hk.pkl`
+that names a commit of this repository:
+
+```pkl
+amends "hk:/git/github.com/LedFx/.github@<commit sha>/hk/base.pkl"
+```
+
+That gives it `hk check`, `hk fix` and a check before each commit, which never
+changes a file by itself. hk fetches the commit once and then works offline.
+Renovate offers newer commits.
+
+| Step | What it runs | What the repository needs |
+| --- | --- | --- |
+| `trailing-whitespace`, `newlines`, `merge-conflict` | hk itself | |
+| `yaml`, `json` | [yq](https://github.com/mikefarah/yq) | `yq` in `mise.toml` |
+| `toml` | [taplo](https://taplo.tamasfe.dev) | `taplo` in `mise.toml` |
+| `ruff-check`, `ruff-format` | [ruff](https://docs.astral.sh/ruff/) from `uv.lock` | `uv` in `mise.toml`, and `ruff` in the group `dev` |
+| `actionlint` | [actionlint](https://github.com/rhysd/actionlint), with shellcheck | `actionlint` and `shellcheck` in `mise.toml` |
+| `zizmor` | [zizmor](https://docs.zizmor.sh) | `zizmor` in `mise.toml`, and `.github/zizmor.yml` |
+
+[`mise.toml`](mise.toml) here is an example with all of them. `skip_steps` drops a
+step, and naming a step changes it or adds one:
+
+```pkl
+amends "hk:/git/github.com/LedFx/.github@<commit sha>/hk/base.pkl"
+
+exclude = List("external/patches/**")
+skip_steps = List("newlines")
+
+steps {
+  ["ruff-format"] {
+    types = List("python", "markdown")
+  }
+}
+```
+
+To change this repository, install [mise](https://mise.jdx.dev), and run
+`mise run check` and `mise run test`. hk has no build for Intel Macs: there, leave
+the checks to CI.
 
 ## Auto-fix (autofix.ci)
 

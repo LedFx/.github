@@ -7,7 +7,7 @@ LedFx and its libraries are set the same way. The values are in
 ```bash
 python3 tools/repo_settings.py                            # what differs
 python3 tools/repo_settings.py --apply samplerate-ledfx   # set one right
-python3 -m unittest discover tests                        # the tool's own tests
+mise run test                                             # the tests of this repository
 ```
 
 It needs `gh`, logged in as an admin of the organization. It deletes nothing: what
@@ -70,6 +70,9 @@ by hand on GitHub shows up as a difference the next time.
    [samplerate-ledfx](https://github.com/LedFx/samplerate-ledfx/tree/main/.github/workflows),
    extend [renovate-config](https://github.com/LedFx/renovate-config), and have one job
    called `CI passed`.
-4. Add the repository to the settings file, and run the tool with `--apply`.
-5. Register the Trusted Publisher on PyPI, before the first release.
-6. Add it to the tables here and in [how LedFx works](how-ledfx-works.md).
+4. Take the shared checks with an `hk.pkl`, and add what they need to `mise.toml`:
+   hk, uv, yq, taplo, actionlint, shellcheck and zizmor. See
+   [Checks](../README.md#checks).
+5. Add the repository to the settings file, and run the tool with `--apply`.
+6. Register the Trusted Publisher on PyPI, before the first release.
+7. Add it to the tables here and in [how LedFx works](how-ledfx-works.md).
