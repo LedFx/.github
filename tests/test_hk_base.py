@@ -283,7 +283,7 @@ class HkBase(unittest.TestCase):
         failed = self.failed("check", "--all", "--step", "merge-conflict")
         self.assertEqual(failed, {"merge-conflict"})
 
-    @unittest.skipIf(sys.platform == "win32", "Windows has no such names")
+    @unittest.skipIf(os.name == "nt", "Windows has no such names")
     def test_a_name_with_a_line_break_is_not_taken_for_another(self) -> None:
         self.write({"z": "a\n", "z\n": "<<<<<<< HEAD\n"})
         failed = self.failed("check", "--all", "--step", "merge-conflict")
