@@ -15,13 +15,27 @@ local one_document_without_duplicate_keys =
   + #" . = error(filename + ": duplicate key"))"#
   + " | select(false)" // print nothing
 
+// Only a conflict has these lines. Not "=======", which underlines a heading of
+// seven letters, and not "|||||||" by itself, an empty row of a Markdown table.
+local conflict_marker = #"(?m)^([<]{7}|[>]{7})( |\r?$)|^[|]{7} \S"#
+
+// Fails with each file, line number and line. Its input is the list of files.
+local no_conflict_markers =
+  "with([.[] as $file | load_str($file) | select(test(\"\(conflict_marker)\"))"
+  + #" | split("\n") | to_entries | .[]"#
+  + " | select(.value | test(\"\(conflict_marker)\"))"
+  + #" | $file + ":" + (.key + 1 | tostring) + ": " + (.value | trim)]"#
+  + #" | select(length > 0); . = error("conflict markers\n" + join("\n")))"#
+  + " | select(false)" // print nothing
+
 steps {
   ["trailing-whitespace"] = Builtins.trailing_whitespace
   ["newlines"] = Builtins.newlines
-  // Only during a merge. hk's own step always looks, and takes the line under a
-  // heading of seven letters for a conflict.
-  ["merge-conflict"] = (Builtins.check_merge_conflict) {
-    check = new Command { argv = List("hk", "util", "check-merge-conflict", "{{files}}") }
+  // Not hk's own, which takes "=======" for a conflict, or looks only during a merge.
+  ["merge-conflict"] {
+    types = List("text")
+    stdin = "{{ files_list }}" // as JSON
+    check = new Command { argv = List("yq", "-p", "json", no_conflict_markers) }
   }
   ["yaml"] {
     types = List("yaml")

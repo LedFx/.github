@@ -90,6 +90,12 @@ CLEAN = {
     "data.yaml": "x: &x\n  a: 1\ny:\n  <<: *x\n  b: !secret c\nz: !a {b: 1, c: 2}\n",
     # Seven signs, as in a conflict.
     "heading.rst": "Heading\n=======\n",
+    "windows.rst": "Heading\r\n=======\r\n",
+    "empty row.md": "|||||||\n",
+    "longer.txt": "<<<<<<<< a\n>>>>>>>> b\n",
+    "indented.md": "    <<<<<<< HEAD\n    a\n    =======\n    b\n    >>>>>>> other\n",
+    "adds a conflict.patch": "+<<<<<<< HEAD\n+a\n+=======\n+b\n+>>>>>>> other\n",
+    "binary": "\0\n<<<<<<< HEAD\n",
 }
 
 # One bad file each, and the only step that may refuse it.
@@ -97,6 +103,13 @@ BAD = [
     ("trailing-whitespace", "a.txt", "a  \n"),
     ("newlines", "a.txt", "a"),
     ("newlines", "a.txt", "a\n\n"),
+    ("merge-conflict", "a.txt", "<<<<<<< HEAD\n"),
+    ("merge-conflict", "a.txt", "<<<<<<<\n"),
+    ("merge-conflict", "a.txt", "a\n>>>>>>> other\n"),
+    ("merge-conflict", "a.txt", "a\n>>>>>>>\n"),
+    ("merge-conflict", "a.txt", "a\r\n>>>>>>>\r\n"),
+    ("merge-conflict", "a.txt", "a\n||||||| 1234567\n"),
+    ("merge-conflict", "a.patch", "<<<<<<< HEAD\n"),
     ("yaml", "bad.yml", "a: [1\n"),
     ("yaml", "bad.yml", "a:\n  b: 1\n  b: 2\n"),
     ("yaml", "bad.yml", "a: !b {c: 1, c: 2}\n"),
@@ -241,7 +254,22 @@ class HkBase(unittest.TestCase):
         done = self.run_in(self.repo, "hk", "check", "--all")
         self.assertIn("b.yml: duplicate key", done.stderr)
 
-    def test_a_conflict_is_refused_during_a_merge(self) -> None:
+    def test_conflict_markers_are_shown_with_file_and_line(self) -> None:
+        self.write(
+            {
+                "a file.txt": "a\n<<<<<<< HEAD\nb\n=======\nc\n>>>>>>> other\n",
+                "it's [ü].txt": "a\r\nb\r\n>>>>>>> other\r\n",
+            }
+        )
+        done = self.run_in(self.repo, "hk", "check", "--all")
+        for line in (
+            "a file.txt:2: <<<<<<< HEAD",
+            "a file.txt:6: >>>>>>> other",
+            "it's [ü].txt:3: >>>>>>> other",
+        ):
+            self.assertIn(f"\n{line}\n", done.stderr)
+
+    def test_a_conflict_is_refused_during_a_merge_and_after_it(self) -> None:
         self.write({"a.txt": "a\n"})
         self.git("add", "--all")
         self.git("commit", "--quiet", "--message=one")
@@ -254,6 +282,8 @@ class HkBase(unittest.TestCase):
         merge = self.run_in(self.repo, "git", "merge", "other")
         self.assertIn("CONFLICT", merge.stdout)
         self.git("add", "--all")
+        self.assertEqual(self.failed("check", "--all"), {"merge-conflict"})
+        self.git("commit", "--quiet", "--message=four")
         self.assertEqual(self.failed("check", "--all"), {"merge-conflict"})
 
     def test_fix_repairs_what_it_can_and_goes_on_after_a_failure(self) -> None:
