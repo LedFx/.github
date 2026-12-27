@@ -6,15 +6,62 @@ What the repositories of the LedFx organization share.
 | --- | --- |
 | [How LedFx works](docs/how-ledfx-works.md) | Which repository does what, and how a change gets to a release |
 | [Repository settings](docs/repository-settings.md) | How the repositories that publish to PyPI are set, why, and the tool that checks it |
+| [Checks](#checks) | The checks that run in CI, and before a commit if you want |
 | [Security policy](SECURITY.md) | For each repository without one of its own |
 | [`profile/README.md`](profile/README.md) | The text on [the organization's page](https://github.com/LedFx) |
 
+## Checks
+
+[`hk/base.pkl`](hk/base.pkl) holds the checks that the repositories share, for
+[hk](https://hk.jdx.dev) 2.17.0 or newer. A repository takes them with an `hk.pkl`
+that names a commit of this repository:
+
+```pkl
+amends "hk:/git/github.com/LedFx/.github@<commit sha>/hk/base.pkl"
+```
+
+That gives it `hk check` and `hk fix`. `hk install --mise`, which is `mise run setup`
+where a repository has that task, also has git check each commit in your clone. That
+check never changes a file by itself. hk fetches the commit once and then works offline.
+Renovate offers newer commits.
+
+| Step | What it runs | What the repository needs |
+| --- | --- | --- |
+| `trailing-whitespace`, `newlines`, `merge-conflict` | hk itself | |
+| `yaml`, `json` | [yq](https://github.com/mikefarah/yq) | `yq` in `mise.toml` |
+| `toml` | [taplo](https://taplo.tamasfe.dev) | `taplo` in `mise.toml` |
+| `ruff-check`, `ruff-format` | [ruff](https://docs.astral.sh/ruff/) from `uv.lock` | `uv` in `mise.toml`, and `ruff` in the group `dev` |
+| `actionlint` | [actionlint](https://github.com/rhysd/actionlint), with shellcheck | `actionlint` and `shellcheck` in `mise.toml` |
+| `zizmor` | [zizmor](https://docs.zizmor.sh) | `zizmor` in `mise.toml`, and `.github/zizmor.yml` |
+
+[`mise.toml`](mise.toml) here is an example with all of them. `skip_steps` drops a
+step, and naming a step changes it or adds one:
+
+```pkl
+amends "hk:/git/github.com/LedFx/.github@<commit sha>/hk/base.pkl"
+
+exclude = List("external/patches/**")
+skip_steps = List("newlines")
+
+steps {
+  ["ruff-format"] {
+    types = List("python", "markdown")
+  }
+}
+```
+
+To change this repository, install [mise](https://mise.jdx.dev). `mise run setup` has
+git check each commit, and `mise run check` and `mise run test` run everything. hk has no build for Intel Macs: there, leave
+the checks to CI.
+
 ## Auto-fix (autofix.ci)
 
-`.github/workflows/autofix.yml` runs a repository's own `.pre-commit-config.yaml`
-with [prek](https://github.com/j178/prek) and lets [autofix.ci](https://autofix.ci)
-commit the fixes to the pull request. To opt a repository in, install the
-autofix.ci app on it and add `.github/workflows/autofix.yml`:
+`.github/workflows/autofix.yml` runs a repository's own checks and lets
+[autofix.ci](https://autofix.ci) commit the fixes to the pull request. It uses hk
+where there is an `hk.pkl` ([Checks](#checks)), and otherwise
+[prek](https://github.com/j178/prek) with the repository's `.pre-commit-config.yaml`.
+To opt a repository in, install the autofix.ci app on it and add
+`.github/workflows/autofix.yml`:
 
     name: autofix.ci # must be exactly this
     on:
@@ -28,10 +75,11 @@ autofix.ci app on it and add `.github/workflows/autofix.yml`:
       autofix:
         uses: LedFx/.github/.github/workflows/autofix.yml@<commit sha> # main
 
-Run the same hooks locally with `prek run --all-files` (or `prek install`).
+Run the same checks locally with `mise run fix`, or `prek run --all-files` where
+there is no `hk.pkl`.
 
-autofix.ci never commits changes under `.github/`. If a hook wants to change a
-file there, the whole fix is refused: fix it locally with prek instead.
+autofix.ci never commits changes under `.github/`. If a check wants to change a
+file there, the whole fix is refused: fix it locally instead.
 
 ## Contributing
 

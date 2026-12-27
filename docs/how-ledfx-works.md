@@ -29,7 +29,7 @@ What the repositories share:
 | --- | --- |
 | [release-ci](https://github.com/LedFx/release-ci) | Publishes a tested release to PyPI and GitHub |
 | [renovate-config](https://github.com/LedFx/renovate-config) | The rules for dependency updates |
-| [.github](https://github.com/LedFx/.github) | This page, the [settings](repository-settings.md), the shared autofix workflow and the default security policy |
+| [.github](https://github.com/LedFx/.github) | This page, the [settings](repository-settings.md), the shared [checks](../README.md#checks) and autofix workflow, and the default security policy |
 | [ledfx-tools](https://github.com/LedFx/ledfx-tools), [branding](https://github.com/LedFx/branding) | Tools around LedFx, and its logo and artwork |
 
 ## From a change to a release
@@ -39,7 +39,8 @@ What the repositories share:
    `fix` and `perf` make a patch release, `feat` a minor one, and `!` marks a change that
    breaks something.
 2. **Checks.** CI runs what the change can break, and the job `CI passed` says whether all
-   of it went well. [autofix.ci](https://autofix.ci) corrects the formatting.
+   of it went well. Repositories with an `hk.pkl` share their
+   [checks](../README.md#checks). [autofix.ci](https://autofix.ci) corrects the formatting.
 3. **Merge.** Squashed into one commit on `main`, once the checks are green and the review
    threads are resolved.
 4. **Release pull request.** [release-please](https://github.com/googleapis/release-please)
@@ -55,9 +56,9 @@ tag, and don't upload by hand.
 ## Dependencies
 
 Renovate opens updates once a week, for versions that are at least 14 days old. Small
-updates merge themselves when CI is green. Major versions and new versions of release-ci
-wait for a person. Security updates come at once. The details are in
-[renovate-config](https://github.com/LedFx/renovate-config).
+updates merge themselves when CI is green. Major versions, new versions of release-ci
+and new commits of this repository wait for a person. Security updates come at once. The
+details are in [renovate-config](https://github.com/LedFx/renovate-config).
 
 ## Security
 

@@ -1,0 +1,86 @@
+// The checks that LedFx's repositories share. The README says how a repository uses them.
+amends "hk:/Config.pkl"
+import "hk:/Builtins.pkl"
+
+// Show every problem at once, and let one failure not keep the other fixes back.
+fail_fast = false
+
+// The ruff that the repository's uv.lock names.
+local ruff = List("uv", "run", "--frozen", "--only-group", "dev", "ruff")
+
+// yq alone would let these two through.
+local one_document_without_duplicate_keys =
+  #"with(select(document_index > 0); . = error(filename + ": more than one document"))"#
+  + #" | with(.. | select(kind == "map" and (keys | length) != (keys | unique | length));"#
+  + #" . = error(filename + ": duplicate key"))"#
+  + " | select(false)" // print nothing
+
+steps {
+  ["trailing-whitespace"] = Builtins.trailing_whitespace
+  ["newlines"] = Builtins.newlines
+  // Only during a merge. hk's own step always looks, and takes the line under a
+  // heading of seven letters for a conflict.
+  ["merge-conflict"] = (Builtins.check_merge_conflict) {
+    check = new Command { argv = List("hk", "util", "check-merge-conflict", "{{files}}") }
+  }
+  ["yaml"] {
+    types = List("yaml")
+    check = new Command {
+      argv = List("yq", "-p", "yaml", "-o", "yaml", one_document_without_duplicate_keys, "{{files}}")
+    }
+  }
+  // Not yq, which drops duplicate keys without a word and can't read dates.
+  ["toml"] {
+    types = List("toml")
+    check = new Command { argv = List("taplo", "lint", "--no-schema", "{{files}}") }
+  }
+  ["json"] {
+    types = List("json")
+    exclude = List("**/*.json5", "**/*.jsonc") // these may have comments
+    check = new Command {
+      argv = List("yq", "-p", "json", "-o", "json", one_document_without_duplicate_keys, "{{files}}")
+    }
+  }
+  ["ruff-check"] {
+    types = List("python")
+    check = new Command { argv = ruff + List("check", "--force-exclude", "{{files}}") }
+    fix = new Command { argv = ruff + List("check", "--force-exclude", "--fix", "{{files}}") }
+  }
+  ["ruff-format"] {
+    types = List("python")
+    depends = "ruff-check" // format what its fixes leave
+    check = new Command { argv = ruff + List("format", "--check", "--force-exclude", "{{files}}") }
+    fix = new Command { argv = ruff + List("format", "--force-exclude", "{{files}}") }
+  }
+  // actionlint checks less, and doesn't say so, when it can't find shellcheck.
+  ["actionlint"] = (Builtins.actionlint) {
+    check = "shellcheck --version && actionlint {{files}}"
+  }
+  ["zizmor"] {
+    // Every kind of file that zizmor reads.
+    glob =
+      Regex(
+        #"(^|/)(\.github/(workflows/[^/]+|dependabot)|action|\.pre-commit-(config|hooks))\.ya?ml$"#,
+      )
+    check = new Command {
+      argv =
+        List(
+          "zizmor",
+          "--no-progress",
+          "--config",
+          ".github/zizmor.yml",
+          "--min-severity",
+          "high",
+          "{{files}}",
+        )
+    }
+  }
+}
+
+hooks {
+  // A commit is checked as it is staged, and never changed.
+  ["pre-commit"] {
+    fix = false
+    stash = "git"
+  }
+}

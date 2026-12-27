@@ -1,0 +1,4 @@
+amends "hk/base.pkl"
+
+// This repository locks no ruff.
+skip_steps = List("ruff-check", "ruff-format")
