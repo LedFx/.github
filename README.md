@@ -21,8 +21,8 @@ amends "hk:/git/github.com/LedFx/.github@<commit sha>/hk/base.pkl"
 ```
 
 That gives it `hk check` and `hk fix`. To have git check each commit in your clone as
-well, run `hk install --mise` there once. That check never changes a file by itself. hk
-fetches the commit once and then works offline. Renovate offers newer commits.
+well, run `mise exec -- hk install --mise` there once. That check never changes a file by
+itself. hk fetches the commit once and then works offline. Renovate offers newer commits.
 
 | Step | What it runs | What the repository needs |
 | --- | --- | --- |
