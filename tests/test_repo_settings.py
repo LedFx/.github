@@ -26,6 +26,11 @@ class Settings(unittest.TestCase):
         self.assertEqual(ledfx["environment"]["tags"], ["v*"])
         self.assertTrue(ledfx["repository"]["allow_squash_merge"])
 
+    def test_release_ci_has_the_standard_without_an_environment(self) -> None:
+        release_ci = wanted(CONFIG["standard"], CONFIG["repositories"]["release-ci"])
+        self.assertIsNone(release_ci["environment"])
+        self.assertEqual(release_ci["rulesets"], CONFIG["standard"]["rulesets"])
+
     def test_only_what_is_wanted_counts(self) -> None:
         self.assertEqual(differences({"a": 1}, {"a": 1, "b": 2}), [])
         self.assertEqual(differences({"a": [1, 2]}, {"a": [2, 1]}), [])

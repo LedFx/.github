@@ -1,5 +1,5 @@
 {
-  "//": "What every LedFx repository that publishes to PyPI is set to. tools/repo_settings.py checks and applies it; docs/repository-settings.md says why.",
+  "//": "What every LedFx repository that publishes to PyPI is set to, and release-ci, which does the publishing. tools/repo_settings.py checks and applies it; docs/repository-settings.md says why.",
   "standard": {
     "repository": {
       "default_branch": "main",
@@ -130,6 +130,9 @@
     "audio-hotplug": {},
     "ledfx-senders": {},
     "pyfastnoiselite-ledfx": {},
+    "release-ci": {
+      "environment": null
+    },
     "rpi-ws281x-ledfx": {},
     "samplerate-ledfx": {}
   }
