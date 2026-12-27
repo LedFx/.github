@@ -55,10 +55,12 @@ the checks to CI.
 
 ## Auto-fix (autofix.ci)
 
-`.github/workflows/autofix.yml` runs a repository's own `.pre-commit-config.yaml`
-with [prek](https://github.com/j178/prek) and lets [autofix.ci](https://autofix.ci)
-commit the fixes to the pull request. To opt a repository in, install the
-autofix.ci app on it and add `.github/workflows/autofix.yml`:
+`.github/workflows/autofix.yml` runs a repository's own checks and lets
+[autofix.ci](https://autofix.ci) commit the fixes to the pull request. It uses hk
+where there is an `hk.pkl` ([Checks](#checks)), and otherwise
+[prek](https://github.com/j178/prek) with the repository's `.pre-commit-config.yaml`.
+To opt a repository in, install the autofix.ci app on it and add
+`.github/workflows/autofix.yml`:
 
     name: autofix.ci # must be exactly this
     on:
@@ -72,10 +74,11 @@ autofix.ci app on it and add `.github/workflows/autofix.yml`:
       autofix:
         uses: LedFx/.github/.github/workflows/autofix.yml@<commit sha> # main
 
-Run the same hooks locally with `prek run --all-files` (or `prek install`).
+Run the same checks locally with `mise run fix`, or `prek run --all-files` where
+there is no `hk.pkl`.
 
-autofix.ci never commits changes under `.github/`. If a hook wants to change a
-file there, the whole fix is refused: fix it locally with prek instead.
+autofix.ci never commits changes under `.github/`. If a check wants to change a
+file there, the whole fix is refused: fix it locally instead.
 
 ## Contributing
 
