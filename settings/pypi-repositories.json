@@ -1,0 +1,136 @@
+{
+  "//": "What every LedFx repository that publishes to PyPI is set to. tools/repo_settings.py checks and applies it; docs/repository-settings.md says why.",
+  "standard": {
+    "repository": {
+      "default_branch": "main",
+      "has_issues": true,
+      "has_wiki": false,
+      "allow_squash_merge": true,
+      "allow_merge_commit": false,
+      "allow_rebase_merge": false,
+      "squash_merge_commit_title": "PR_TITLE",
+      "squash_merge_commit_message": "BLANK",
+      "allow_auto_merge": true,
+      "allow_update_branch": true,
+      "delete_branch_on_merge": true
+    },
+    "security": {
+      "secret_scanning": true,
+      "secret_scanning_push_protection": true,
+      "vulnerability_alerts": true,
+      "dependabot_security_updates": false,
+      "private_vulnerability_reporting": true,
+      "immutable_releases": true
+    },
+    "actions": {
+      "default_workflow_permissions": "read",
+      "can_approve_pull_request_reviews": false,
+      "fork_approval_policy": "all_external_contributors"
+    },
+    "environment": {
+      "name": "pypi",
+      "reviewers": [
+        "shauneccles",
+        "bigredfrog"
+      ],
+      "tags": [
+        "v*"
+      ]
+    },
+    "rulesets": [
+      {
+        "name": "main",
+        "target": "branch",
+        "include": [
+          "~DEFAULT_BRANCH"
+        ],
+        "bypass": [
+          "admin:pull_request"
+        ],
+        "rules": [
+          {
+            "type": "deletion"
+          },
+          {
+            "type": "non_fast_forward"
+          },
+          {
+            "type": "pull_request",
+            "parameters": {
+              "allowed_merge_methods": [
+                "squash"
+              ],
+              "required_approving_review_count": 0,
+              "dismiss_stale_reviews_on_push": false,
+              "require_code_owner_review": false,
+              "require_last_push_approval": false,
+              "required_review_thread_resolution": true
+            }
+          },
+          {
+            "type": "required_status_checks",
+            "checks": [
+              "CI passed",
+              "Conventional PR title"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "release tags",
+        "target": "tag",
+        "include": [
+          "refs/tags/v*"
+        ],
+        "bypass": [
+          "admin:always"
+        ],
+        "rules": [
+          {
+            "type": "deletion"
+          },
+          {
+            "type": "update"
+          },
+          {
+            "type": "non_fast_forward"
+          }
+        ]
+      },
+      {
+        "name": "who makes release tags",
+        "target": "tag",
+        "include": [
+          "refs/tags/v*"
+        ],
+        "bypass": [
+          "admin:always",
+          "ledfx-automation:always"
+        ],
+        "rules": [
+          {
+            "type": "creation"
+          }
+        ]
+      }
+    ]
+  },
+  "repositories": {
+    "LedFx": {
+      "repository": {
+        "has_wiki": true,
+        "squash_merge_commit_message": "PR_BODY"
+      },
+      "environment": {
+        "name": "production"
+      },
+      "rulesets": "own"
+    },
+    "aubio-ledfx": {},
+    "audio-hotplug": {},
+    "ledfx-senders": {},
+    "pyfastnoiselite-ledfx": {},
+    "rpi-ws281x-ledfx": {},
+    "samplerate-ledfx": {}
+  }
+}
