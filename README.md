@@ -31,7 +31,7 @@ itself. hk fetches the commit once and then works offline. Renovate offers newer
 | `toml` | [taplo](https://taplo.tamasfe.dev) | `taplo` in `mise.toml` |
 | `ruff-check`, `ruff-format` | [ruff](https://docs.astral.sh/ruff/) from `uv.lock` | `uv` in `mise.toml`, and `ruff` in the group `dev` |
 | `actionlint` | [actionlint](https://github.com/rhysd/actionlint), with shellcheck | `actionlint` and `shellcheck` in `mise.toml` |
-| `zizmor` | [zizmor](https://docs.zizmor.sh) | `zizmor` in `mise.toml`, and `.github/zizmor.yml` |
+| `zizmor` | [zizmor](https://docs.zizmor.sh) | `zizmor` in `mise.toml`, `.github/zizmor.yml`, and what [Workflows](#workflows) says |
 
 [`mise.toml`](mise.toml) here is an example with all of them. `skip_steps` drops a
 step, and naming a step changes it or adds one:
@@ -65,6 +65,51 @@ steps {
 To change this repository, install [mise](https://mise.jdx.dev). `mise run setup` runs
 `hk install --mise` here, and `mise run check` and `mise run test` run everything. hk has
 no build for Intel Macs: there, leave the checks to CI.
+
+### Workflows
+
+LedFx runs on people's computers, and workflows build and publish it. So any finding of
+zizmor fails the check, of whatever severity, and so does a file that it can't read.
+
+zizmor can also ask GitHub whether an action has a known fault, and whether a commit is
+the version that the comment beside it names. For that it needs a token. Give it to the
+step that runs the checks, and run the workflow once a week too, because a fault can
+become known without a commit:
+
+```yaml
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 4 * * 1"
+
+permissions:
+  contents: read
+
+# and in the job, after the checkout and mise:
+      - run: mise run check
+        env:
+          ZIZMOR_GITHUB_TOKEN: ${{ github.token }} # it may only read
+```
+
+Without a token it leaves those questions out and still passes, so look for the token
+when you review a workflow that runs the checks. On your computer it also takes one from
+`GH_TOKEN` or `GITHUB_TOKEN`, if you have set that. GitHub stops the weekly run of a
+repository in which nothing has happened for 60 days.
+
+- Name an action's whole version beside its commit: `# v7.0.1`, not `# v7`. `v7` moves on
+  to the next version, and then the check fails.
+- If a finding is wrong or can't be mended, except one rule for one file in
+  `.github/zizmor.yml`, and write the reason beside it. A caller of the
+  [auto-fix](#auto-fix-autofixci) needs this one:
+
+  ```yaml
+  rules:
+    ref-version-mismatch:
+      ignore:
+        - autofix.yml # names a commit of LedFx/.github's main, which moves on
+  ```
 
 ## Auto-fix (autofix.ci)
 
