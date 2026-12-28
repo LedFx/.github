@@ -77,7 +77,8 @@ the version that the comment beside it names. For that it needs a token. Give it
 step that runs the checks, and run the workflow once a week too, because a fault can
 become known without a commit. In a repository with a
 [merge queue](docs/merge-queue.md) the workflow answers the queue too. The queue tests
-the commit that becomes main, so this one doesn't run again on the push to main:
+the commit that becomes main, so this one doesn't run again on the push to main. A
+repository without a queue keeps `push: branches: [main]`:
 
 ```yaml
 on:

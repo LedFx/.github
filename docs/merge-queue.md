@@ -9,8 +9,9 @@ request has no **Merge when ready** and is merged as usual.
 
 - You don't have to update your branch when main moves on. The queue tests it with the
   newest main.
-- If a check fails, the pull request leaves the queue and says why on its page. Mend it, or
-  put it back if the failure had nothing to do with it.
+- If a check fails, the pull request leaves the queue and says why on its page, unless a
+  later entry that is green [takes it along](#if-you-write-a-workflow). Mend it, or put it
+  back if the failure had nothing to do with it.
 - GitHub refuses a push to a branch in the queue. Choose **Remove from queue** on the pull
   request first.
 - Release pull requests go through the queue too, and so do the updates that Renovate
@@ -23,15 +24,16 @@ request has no **Merge when ready** and is merged as usual.
 
 GitHub's runners are few, so each step runs only what it has to:
 
-- **The pull request** is the full test of the change.
+- **The pull request** is the full test of the change. LedFx's own leave some Python
+  versions and macOS to a nightly run.
 - **The queue** runs what two changes can break together, although each was green by
   itself. It runs that on Linux and Windows, and never on macOS, whose runners are the
   scarcest.
 - **Main** runs only what the queue left out, and in some repositories that is nothing.
-  [home-assistant-integration](https://github.com/LedFx/home-assistant-integration) and
-  [home-assistant-app](https://github.com/LedFx/home-assistant-app) still run everything on
-  a push to main, because their releases are pushed past the queue.
-- **A release's tag** runs everything.
+  In [home-assistant-integration](https://github.com/LedFx/home-assistant-integration) and
+  [home-assistant-app](https://github.com/LedFx/home-assistant-app), a release writes its
+  new version straight to main, past the queue, so a push to main runs their checks.
+- **A release's tag** runs everything, in LedFx and its libraries.
 
 ## If you write a workflow
 
@@ -44,8 +46,8 @@ GitHub's runners are few, so each step runs only what it has to:
   So each run has to test everything between main and its own commit. Compared with
   `base_sha`, it sees only its own pull request, and can skip the test that the one ahead
   breaks.
-- **Give no job a secret, a token made for the run, or permission to write** on
-  `merge_group`. The queue's branch holds contributors' code.
+- **Give no job a secret, a token of an app, or permission to write** on `merge_group`. The
+  queue's branch holds contributors' code. The workflow's own read-only token is fine.
 - **Keep the queue's jobs few, and none near its own time limit.** The queue waits only so
   long for the checks ([how long](repository-settings.md#the-standard-and-why)), and the
   wait for runners is part of that.
