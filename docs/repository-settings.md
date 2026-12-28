@@ -11,6 +11,11 @@ python3 tools/repo_settings.py --apply samplerate-ledfx   # set one right
 mise run test                                             # the tests of this repository
 ```
 
+**Before you use `--apply`:** the workflows behind the required checks must run on
+`merge_group`. `--apply` turns on the [merge queue](merge-queue.md), and a check that doesn't
+answer the queue stops every merge: each pull request waits there for 120 minutes and then
+drops out.
+
 It needs `gh`, logged in as an admin of the organization. It deletes nothing: what
 the standard doesn't know (another ruleset, an old PyPI token) is only reported.
 Change a setting in the file first, by pull request, and then apply it. A change made
@@ -24,6 +29,8 @@ by hand on GitHub shows up as a difference the next time.
 | Required checks | `CI passed` and `Conventional PR title` | `CI passed` waits for every job that the change needs, so jobs can be renamed or added without a change here |
 | Approving reviews | None required | There are few maintainers, nobody can approve their own pull request, and dependency updates merge themselves once CI is green |
 | Open review threads | Must be resolved | A finding gets an answer before the merge |
+| Merge queue | Squash. Up to two entries are tested at once, and up to ten merge together, without waiting for more. Only the last one's checks must be green (`HEADGREEN`) | A pull request is tested on top of what merges before it, so nobody has to update a branch by hand. Few tests at once, because runners are few. See [the merge queue](merge-queue.md) |
+| Time for the checks of a queue entry | 120 minutes | GitHub's Linux runners have taken over 50 minutes to come, and that wait counts too |
 | Who can go around the rules of `main` | Admins, only through a pull request | Nobody pushes to `main` directly |
 | Branches | Deleted after the merge | |
 | Release tags `v*` | Made only by admins and the ledfx-automation app. Nobody else can move or delete one | A tag starts a release |
@@ -58,8 +65,7 @@ by hand on GitHub shows up as a difference the next time.
 
 ## Where LedFx itself differs
 
-- Its `main` takes changes through a merge queue, which tests a pull request together
-  with those ahead of it. Its rulesets are its own, and the tool leaves them alone.
+- Its rulesets, the merge queue's among them, are its own, and the tool leaves them alone.
 - The text of the pull request goes into the commit.
 - It keeps its wiki.
 
@@ -81,6 +87,9 @@ they name the code that runs when a library is published.
    hk, uv, yq, taplo, actionlint, shellcheck and zizmor. See
    [Checks](../README.md#checks). Give zizmor its token and the weekly run, as
    [Workflows](../README.md#workflows) shows.
-5. Add the repository to the settings file, and run the tool with `--apply`.
-6. Register the Trusted Publisher on PyPI, before the first release.
-7. Add it to the tables here and in [how LedFx works](how-ledfx-works.md).
+5. Make sure that the workflows behind `CI passed` and `Conventional PR title` run on
+   `merge_group`, as [the merge queue](merge-queue.md#if-you-write-a-workflow) says. They
+   must be on `main` before the next step, or nothing can merge.
+6. Add the repository to the settings file, and run the tool with `--apply`.
+7. Register the Trusted Publisher on PyPI, before the first release.
+8. Add it to the tables here and in [how LedFx works](how-ledfx-works.md).

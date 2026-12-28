@@ -1,3 +1,4 @@
+import copy
 import json
 import sys
 import unittest
@@ -15,6 +16,36 @@ from repo_settings import (
 
 CONFIG = json.loads((ROOT / "settings" / "pypi-repositories.json").read_text())
 MAIN = CONFIG["standard"]["rulesets"][0]
+
+# As GitHub's API gives it back, without the ids, dates and links.
+QUEUE = {
+    "name": "main: merge queue",
+    "target": "branch",
+    "enforcement": "active",
+    "conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH"], "exclude": []}},
+    "bypass_actors": [
+        {"actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "pull_request"}
+    ],
+    "rules": [
+        {
+            "type": "merge_queue",
+            "parameters": {
+                "merge_method": "SQUASH",
+                "grouping_strategy": "HEADGREEN",
+                "max_entries_to_build": 2,
+                "min_entries_to_merge": 1,
+                "max_entries_to_merge": 10,
+                "min_entries_to_merge_wait_minutes": 0,
+                "check_response_timeout_minutes": 120,
+            },
+        }
+    ],
+}
+
+
+def standard_ruleset(name: str) -> dict:
+    [found] = [r for r in CONFIG["standard"]["rulesets"] if r["name"] == name]
+    return found
 
 
 class Settings(unittest.TestCase):
@@ -54,6 +85,20 @@ class Settings(unittest.TestCase):
             "Conventional PR title",
         ):
             self.assertIn(part, lines)
+
+    def test_the_merge_queue_goes_to_github_as_github_gives_it_back(self) -> None:
+        self.assertEqual(ruleset_body(standard_ruleset(QUEUE["name"])), QUEUE)
+
+    def test_another_value_in_the_merge_queue_is_found(self) -> None:
+        have = copy.deepcopy(QUEUE)
+        have["rules"][0]["parameters"]["check_response_timeout_minutes"] = 60
+        self.assertEqual(
+            ruleset_differences(standard_ruleset(QUEUE["name"]), have),
+            [
+                "ruleset 'main: merge queue' merge_queue.check_response_timeout_minutes:"
+                " 60, wanted 120"
+            ],
+        )
 
     def test_a_ruleset_that_is_not_there_is_missing(self) -> None:
         self.assertEqual(ruleset_differences(MAIN, None), ["ruleset 'main': missing"])
