@@ -4,6 +4,10 @@ on:
   pull_request:
   push:
     branches: [main]
+  # zizmor learns of a fault in an action without a commit here.
+  schedule:
+    - cron: "41 4 * * 1"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -22,4 +26,6 @@ jobs:
           version: 2026.12.7
           cache: false
       - run: mise run check
+        env:
+          ZIZMOR_GITHUB_TOKEN: ${{ github.token }} # it may only read
       - run: mise run test

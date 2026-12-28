@@ -74,8 +74,6 @@ SKIPPED = "import os\na  =  1\n"
 CLEAN = {
     ".github/actions/test/action.yml": ACTION,
     ".github/workflows/test.yml": WORKFLOW,
-    # A finding of medium severity, which isn't refused.
-    ".github/workflows/medium.yml": WORKFLOW.replace("permissions: {}\n", ""),
     ".github/zizmor.yml": "rules: {}\n",
     "a file.py": 'print("hello")\n',
     "stub.pyi": "x: int\n",
@@ -163,6 +161,19 @@ BAD = [
         ACTION.replace("hello", "${{ github.event.issue.title }}"),
     ),
     ("zizmor", ".github/dependabot.yml", DEPENDABOT),
+    # A finding of medium severity, and one of low.
+    (
+        "zizmor",
+        ".github/workflows/bad.yml",
+        WORKFLOW.replace("permissions: {}\n", ""),
+    ),
+    (
+        "zizmor",
+        ".github/workflows/bad.yml",
+        WORKFLOW.replace("run: echo hello", "uses: ./.github/actions/test"),
+    ),
+    # Not an action that zizmor can read, so it can't say that it is safe.
+    ("zizmor", "action.yml", ACTION.replace("steps:", "stepz:")),
 ]
 
 
@@ -180,11 +191,12 @@ class HkBase(unittest.TestCase):
             "[user]\n\tname = Test\n\temail = test@example.com\n"
             "[init]\n\tdefaultBranch = main\n"
         )
-        # Nothing of the person's own hk and git settings.
+        # Nothing of the person's own hk, git and GitHub settings.
+        own = ("GH_", "GITHUB_", "GIT_", "HK_", "UV_PROJECT", "VIRTUAL_ENV", "ZIZMOR_")
         self.env = {
             name: value
             for name, value in os.environ.items()
-            if not name.startswith(("GIT_", "HK_", "UV_PROJECT", "VIRTUAL_ENV"))
+            if not name.startswith(own)
         } | {
             "GIT_CONFIG_GLOBAL": str(git_config),
             "GIT_CONFIG_NOSYSTEM": "1",
@@ -355,6 +367,29 @@ class HkBase(unittest.TestCase):
 
     def test_zizmor_needs_its_configuration(self) -> None:
         self.write({".github/workflows/test.yml": WORKFLOW})
+        self.assertEqual(self.failed("check", "--all"), {"zizmor"})
+
+    @unittest.skipIf(os.name == "nt", "Windows makes no links for everybody")
+    def test_zizmor_reads_a_file_behind_a_link(self) -> None:
+        bad = ACTION.replace("hello", "${{ github.event.issue.title }}")
+        self.write({"shared.txt": bad, ".github/zizmor.yml": "rules: {}\n"})
+        (self.repo / "action.yml").symlink_to("shared.txt")
+        self.assertEqual(self.failed("check", "--all"), {"zizmor"})
+
+    def test_zizmor_asks_github_when_it_has_a_token(self) -> None:
+        checkout = f"uses: actions/checkout@{'0' * 40} # v1.0.0"
+        safe = "\n        with:\n          persist-credentials: false"
+        self.write(
+            {
+                ".github/workflows/test.yml": WORKFLOW.replace(
+                    "run: echo hello", checkout + safe
+                ),
+                ".github/zizmor.yml": "rules: {}\n",
+            }
+        )
+        self.assertEqual(self.failed("check", "--all"), set())
+        # Nobody answers there, and a check that gets no answer has to fail.
+        self.env |= {"ZIZMOR_GITHUB_TOKEN": "none", "GH_HOST": "github.invalid"}
         self.assertEqual(self.failed("check", "--all"), {"zizmor"})
 
     def test_a_commit_is_checked_as_staged_and_changes_nothing(self) -> None:

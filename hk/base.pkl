@@ -74,7 +74,10 @@ steps {
   ["actionlint"] = (Builtins.actionlint) {
     check = "shellcheck --version && actionlint {{files}}"
   }
+  // Any finding fails, and so does a file that zizmor can't read. With a token in
+  // ZIZMOR_GITHUB_TOKEN, as in CI, it also asks GitHub about each action.
   ["zizmor"] {
+    allow_symlinks = true // hk would leave them out without a word
     // Every kind of file that zizmor reads.
     glob =
       Regex(
@@ -85,10 +88,9 @@ steps {
         List(
           "zizmor",
           "--no-progress",
+          "--strict-collection",
           "--config",
           ".github/zizmor.yml",
-          "--min-severity",
-          "high",
           "{{files}}",
         )
     }

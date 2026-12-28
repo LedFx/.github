@@ -79,7 +79,8 @@ they name the code that runs when a library is published.
    called `CI passed`.
 4. Take the shared checks with an `hk.pkl`, and add what they need to `mise.toml`:
    hk, uv, yq, taplo, actionlint, shellcheck and zizmor. See
-   [Checks](../README.md#checks).
+   [Checks](../README.md#checks). Give zizmor its token and the weekly run, as
+   [Workflows](../README.md#workflows) shows.
 5. Add the repository to the settings file, and run the tool with `--apply`.
 6. Register the Trusted Publisher on PyPI, before the first release.
 7. Add it to the tables here and in [how LedFx works](how-ledfx-works.md).
