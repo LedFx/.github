@@ -32,6 +32,7 @@ by hand on GitHub shows up as a difference the next time.
 | Token of the workflows | Read only | Each job asks for what it needs |
 | Runs for people from outside | Wait for approval | Their code runs only after somebody has read it |
 | Secret scanning, push protection | On | |
+| Code scanning (CodeQL) | On, GitHub's default setup | It looks for faults in the code and in the workflows, and needs no workflow of its own. It is not a required check, so read what it finds under Security |
 | Dependabot alerts | On | Renovate reads them for security updates |
 | Dependabot security updates | Off | Renovate opens them already, and two pull requests for one update get in each other's way |
 | Private vulnerability reports | On | See the [security policy](../SECURITY.md) |

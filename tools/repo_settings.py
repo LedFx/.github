@@ -186,6 +186,10 @@ class Repository:
             "immutable_releases": gh("GET", f"{self.path}/immutable-releases")[
                 "enabled"
             ],
+            "code_scanning": gh("GET", f"{self.path}/code-scanning/default-setup")[
+                "state"
+            ]
+            == "configured",
         }
 
     def actions(self) -> dict[str, Any]:
@@ -263,6 +267,8 @@ class Repository:
             "immutable_releases": "immutable-releases",
         }.items():
             gh("PUT" if want[name] else "DELETE", f"{self.path}/{path}")
+        state = "configured" if want["code_scanning"] else "not-configured"
+        gh("PATCH", f"{self.path}/code-scanning/default-setup", {"state": state})
 
     def apply_environment(self, want: dict[str, Any]) -> None:
         path = f"{self.path}/environments/{want['name']}"
