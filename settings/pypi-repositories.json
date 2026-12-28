@@ -20,7 +20,8 @@
       "vulnerability_alerts": true,
       "dependabot_security_updates": false,
       "private_vulnerability_reporting": true,
-      "immutable_releases": true
+      "immutable_releases": true,
+      "code_scanning": true
     },
     "actions": {
       "default_workflow_permissions": "read",
