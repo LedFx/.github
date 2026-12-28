@@ -6,6 +6,7 @@ What the repositories of the LedFx organization share.
 | --- | --- |
 | [How LedFx works](docs/how-ledfx-works.md) | Which repository does what, and how a change gets to a release |
 | [Repository settings](docs/repository-settings.md) | How the repositories that publish to PyPI are set, why, and the tool that checks it |
+| [The merge queue](docs/merge-queue.md) | How a pull request gets into main, and what a workflow needs for it |
 | [Checks](#checks) | The checks that run in CI, and before a commit if you want |
 | [Security policy](SECURITY.md) | For each repository without one of its own |
 | [`profile/README.md`](profile/README.md) | The text on [the organization's page](https://github.com/LedFx) |
@@ -74,13 +75,14 @@ zizmor fails the check, of whatever severity, and so does a file that it can't r
 zizmor can also ask GitHub whether an action has a known fault, and whether a commit is
 the version that the comment beside it names. For that it needs a token. Give it to the
 step that runs the checks, and run the workflow once a week too, because a fault can
-become known without a commit:
+become known without a commit. In a repository with a
+[merge queue](docs/merge-queue.md) the workflow answers the queue too. The queue tests
+the commit that becomes main, so this one doesn't run again on the push to main:
 
 ```yaml
 on:
   pull_request:
-  push:
-    branches: [main]
+  merge_group:
   schedule:
     - cron: "17 4 * * 1"
 
