@@ -2,8 +2,9 @@ name: CI
 
 on:
   pull_request:
-  push:
-    branches: [main]
+  # An entry of main's merge queue. Its commit is the one that becomes main, so
+  # the push to main runs nothing.
+  merge_group:
   # zizmor learns of a fault in an action without a commit here.
   schedule:
     - cron: "41 4 * * 1"
