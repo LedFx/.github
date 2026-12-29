@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parents[1] / "hk" / "base.pkl"
-TOOLS = ("actionlint", "git", "hk", "shellcheck", "taplo", "uv", "yq", "zizmor")
+TOOLS = ("arbitre", "git", "hk", "shellcheck", "taplo", "uv", "yq")
 STEPS = {
     "trailing-whitespace",
     "newlines",
@@ -19,17 +19,20 @@ STEPS = {
     "json",
     "ruff-check",
     "ruff-format",
-    "actionlint",
-    "zizmor",
+    "arbitre",
 }
 
 WORKFLOW = """\
 name: Test
 on: push
 permissions: {}
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - run: echo hello
 """
@@ -74,7 +77,7 @@ SKIPPED = "import os\na  =  1\n"
 CLEAN = {
     ".github/actions/test/action.yml": ACTION,
     ".github/workflows/test.yml": WORKFLOW,
-    ".github/zizmor.yml": "rules: {}\n",
+    ".github/arbitre.yaml": "rules: {}\n",
     "a file.py": 'print("hello")\n',
     "stub.pyi": "x: int\n",
     "skipped.py": SKIPPED,
@@ -125,55 +128,54 @@ BAD = [
     ("ruff-format", "bad.py", "a  =  1\n"),
     ("ruff-format", "bad.pyi", "a :  int\n"),
     (
-        "actionlint",
+        "arbitre",
         ".github/workflows/bad.yml",
         WORKFLOW.replace("on: push", "on:\n  push:\n    branch: main"),
     ),
     (
-        "actionlint",
+        "arbitre",
         ".github/workflows/bad.yaml",
         WORKFLOW.replace("on: push", "on:\n  push:\n    branch: main"),
     ),
-    # Only shellcheck sees this, through actionlint.
+    # Only shellcheck sees this, through arbitre.
     (
-        "actionlint",
+        "arbitre",
         ".github/workflows/bad.yml",
         WORKFLOW.replace("echo hello", "echo $HOME"),
     ),
     (
-        "zizmor",
+        "arbitre",
         ".github/workflows/bad.yml",
         WORKFLOW.replace("on: push", "on: pull_request_target"),
     ),
     (
-        "zizmor",
+        "arbitre",
         ".github/workflows/bad.yaml",
         WORKFLOW.replace("on: push", "on: pull_request_target"),
     ),
     (
-        "zizmor",
+        "arbitre",
         "folder/action.yml",
         ACTION.replace("hello", "${{ github.event.issue.title }}"),
     ),
     (
-        "zizmor",
+        "arbitre",
         "action.yaml",
         ACTION.replace("hello", "${{ github.event.issue.title }}"),
     ),
-    ("zizmor", ".github/dependabot.yml", DEPENDABOT),
-    # A finding of medium severity, and one of low.
+    ("arbitre", ".github/dependabot.yml", DEPENDABOT),
     (
-        "zizmor",
+        "arbitre",
         ".github/workflows/bad.yml",
         WORKFLOW.replace("permissions: {}\n", ""),
     ),
     (
-        "zizmor",
+        "arbitre",
         ".github/workflows/bad.yml",
         WORKFLOW.replace("run: echo hello", "uses: ./.github/actions/test"),
     ),
-    # Not an action that zizmor can read, so it can't say that it is safe.
-    ("zizmor", "action.yml", ACTION.replace("steps:", "stepz:")),
+    # Not an action at all, so nothing can say that it is safe.
+    ("arbitre", "action.yml", ACTION.replace("steps:", "stepz:")),
 ]
 
 
@@ -192,7 +194,7 @@ class HkBase(unittest.TestCase):
             "[init]\n\tdefaultBranch = main\n"
         )
         # Nothing of the person's own hk, git and GitHub settings.
-        own = ("GH_", "GITHUB_", "GIT_", "HK_", "UV_PROJECT", "VIRTUAL_ENV", "ZIZMOR_")
+        own = ("GH_", "GITHUB_", "GIT_", "HK_", "UV_PROJECT", "VIRTUAL_ENV", "ARBITRE_")
         self.env = {
             name: value
             for name, value in os.environ.items()
@@ -356,41 +358,45 @@ class HkBase(unittest.TestCase):
         self.assertEqual(self.failed("fix", "--all"), set())
         self.assertEqual(self.read("uv.lock"), lock)
 
-    def test_actionlint_fails_without_shellcheck(self) -> None:
+    def test_arbitre_fails_without_shellcheck(self) -> None:
         tools = self.folder / "tools"
         tools.mkdir()
         for tool in {*TOOLS, "sh"} - {"shellcheck"}:
             (tools / tool).symlink_to(str(shutil.which(tool)))
         self.env["PATH"] = str(tools)
-        self.write({".github/workflows/test.yml": WORKFLOW, ".github/zizmor.yml": "rules: {}\n"})
-        self.assertEqual(self.failed("check", "--all"), {"actionlint"})
+        self.write({".github/workflows/test.yml": WORKFLOW, ".github/arbitre.yaml": "rules: {}\n"})
+        self.assertEqual(self.failed("check", "--all"), {"arbitre"})
 
-    def test_zizmor_needs_its_configuration(self) -> None:
+    def test_arbitre_needs_its_configuration(self) -> None:
         self.write({".github/workflows/test.yml": WORKFLOW})
-        self.assertEqual(self.failed("check", "--all"), {"zizmor"})
+        self.assertEqual(self.failed("check", "--all"), {"arbitre"})
 
     @unittest.skipIf(os.name == "nt", "Windows makes no links for everybody")
-    def test_zizmor_reads_a_file_behind_a_link(self) -> None:
+    def test_arbitre_reads_a_file_behind_a_link(self) -> None:
         bad = ACTION.replace("hello", "${{ github.event.issue.title }}")
-        self.write({"shared.txt": bad, ".github/zizmor.yml": "rules: {}\n"})
+        self.write({"shared.txt": bad, ".github/arbitre.yaml": "rules: {}\n"})
         (self.repo / "action.yml").symlink_to("shared.txt")
-        self.assertEqual(self.failed("check", "--all"), {"zizmor"})
+        self.assertEqual(self.failed("check", "--all"), {"arbitre"})
 
-    def test_zizmor_asks_github_when_it_has_a_token(self) -> None:
-        checkout = f"uses: actions/checkout@{'0' * 40} # v1.0.0"
+    def test_arbitre_asks_github_when_told_to(self) -> None:
+        checkout = f"uses: actions/checkout@{'0' * 40} # v7.0.1"
         safe = "\n        with:\n          persist-credentials: false"
         self.write(
             {
                 ".github/workflows/test.yml": WORKFLOW.replace(
                     "run: echo hello", checkout + safe
                 ),
-                ".github/zizmor.yml": "rules: {}\n",
+                ".github/arbitre.yaml": "rules: {}\n",
             }
         )
         self.assertEqual(self.failed("check", "--all"), set())
         # Nobody answers there, and a check that gets no answer has to fail.
-        self.env |= {"ZIZMOR_GITHUB_TOKEN": "none", "GH_HOST": "github.invalid"}
-        self.assertEqual(self.failed("check", "--all"), {"zizmor"})
+        self.env |= {
+            "ARBITRE_ONLINE": "strict",
+            "GITHUB_TOKEN": "none",
+            "GITHUB_API_URL": "https://github.invalid",
+        }
+        self.assertEqual(self.failed("check", "--all"), {"arbitre"})
 
     def test_a_commit_is_checked_as_staged_and_changes_nothing(self) -> None:
         good, bad = "a: 1\n", "a: 1  \na: 2\n"

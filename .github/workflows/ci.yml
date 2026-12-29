@@ -5,13 +5,17 @@ on:
   # An entry of main's merge queue. Its commit is the one that becomes main, so
   # the push to main runs nothing.
   merge_group:
-  # zizmor learns of a fault in an action without a commit here.
+  # arbitre learns of a fault in an action without a commit here.
   schedule:
     - cron: "41 4 * * 1"
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   ci-passed:
@@ -28,5 +32,6 @@ jobs:
           cache: false
       - run: mise run check
         env:
-          ZIZMOR_GITHUB_TOKEN: ${{ github.token }} # it may only read
+          ARBITRE_ONLINE: strict
+          GITHUB_TOKEN: ${{ github.token }} # it may only read
       - run: mise run test

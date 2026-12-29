@@ -84,8 +84,8 @@ they name the code that runs when a library is published.
    extend [renovate-config](https://github.com/LedFx/renovate-config), and have one job
    called `CI passed`.
 4. Take the shared checks with an `hk.pkl`, and add what they need to `mise.toml`:
-   hk, uv, yq, taplo, actionlint, shellcheck and zizmor. See
-   [Checks](../README.md#checks). Give zizmor its token and the weekly run, as
+   hk, uv, yq, taplo, arbitre and shellcheck. See
+   [Checks](../README.md#checks). Give arbitre its token and the weekly run, as
    [Workflows](../README.md#workflows) shows.
 5. Make sure that the workflows behind `CI passed` and `Conventional PR title` run on
    `merge_group`, as [the merge queue](merge-queue.md#if-you-write-a-workflow) says. They
