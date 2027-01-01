@@ -14,7 +14,7 @@ Libraries that LedFx uses, each on PyPI:
 
 | Repository | What it does | Ours or a fork |
 | --- | --- | --- |
-| [ledfx-senders](https://github.com/LedFx/ledfx-senders) | Sends frames to lights over the network, in Rust | Ours |
+| [led-protocols](https://github.com/LedFx/led-protocols) | Sends frames to lights over the network, in Rust | Ours |
 | [audio-hotplug](https://github.com/LedFx/audio-hotplug) | Notices when a sound device comes or goes | Ours |
 | [aubio-ledfx](https://github.com/LedFx/aubio-ledfx) | Finds beats, notes and pitch in music | Fork of [aubio](https://github.com/aubio/aubio) |
 | [samplerate-ledfx](https://github.com/LedFx/samplerate-ledfx) | Changes the sample rate of sound | Fork of [python-samplerate](https://github.com/tuxu/python-samplerate) |
