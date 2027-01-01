@@ -70,30 +70,14 @@ steps {
     check = new Command { argv = ruff + List("format", "--check", "--force-exclude", "{{files}}") }
     fix = new Command { argv = ruff + List("format", "--force-exclude", "{{files}}") }
   }
-  // actionlint checks less, and doesn't say so, when it can't find shellcheck.
-  ["actionlint"] = (Builtins.actionlint) {
-    check = "shellcheck --version && actionlint {{files}}"
-  }
-  // Any finding fails, and so does a file that zizmor can't read. With a token in
-  // ZIZMOR_GITHUB_TOKEN, as in CI, it also asks GitHub about each action.
-  ["zizmor"] {
+  // Workflows, actions and Dependabot's settings: what is wrong, and what is unsafe. Any
+  // finding fails. It checks less without shellcheck, and only mentions that. With
+  // ARBITRE_ONLINE=strict and a token, as in CI, it also asks GitHub about each action.
+  ["arbitre"] {
     allow_symlinks = true // hk would leave them out without a word
-    // Every kind of file that zizmor reads.
-    glob =
-      Regex(
-        #"(^|/)(\.github/(workflows/[^/]+|dependabot)|action|\.pre-commit-(config|hooks))\.ya?ml$"#,
-      )
-    check = new Command {
-      argv =
-        List(
-          "zizmor",
-          "--no-progress",
-          "--strict-collection",
-          "--config",
-          ".github/zizmor.yml",
-          "{{files}}",
-        )
-    }
+    glob = Regex(#"(^|/)(\.github/(workflows/[^/]+|dependabot)|action)\.ya?ml$"#)
+    check =
+      "shellcheck --version && arbitre --strict-exit --config-file .github/arbitre.yaml {{files}}"
   }
 }
 
