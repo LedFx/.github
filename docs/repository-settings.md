@@ -59,7 +59,7 @@ by hand on GitHub shows up as a difference the next time.
 | [LedFx](https://github.com/LedFx/LedFx) | `ledfx` | `ci.yml` | `production` |
 | [aubio-ledfx](https://github.com/LedFx/aubio-ledfx) | `aubio-ledfx` | `build.yml` | `pypi` |
 | [audio-hotplug](https://github.com/LedFx/audio-hotplug) | `audio-hotplug` | `publish.yml` | `pypi` |
-| [ledfx-senders](https://github.com/LedFx/ledfx-senders) | `ledfx-senders` | `ci.yml` | `pypi` |
+| [led-protocols](https://github.com/LedFx/led-protocols) | `led-protocols` | `ci.yml` | `pypi` |
 | [pyfastnoiselite-ledfx](https://github.com/LedFx/pyfastnoiselite-ledfx) | `pyfastnoiselite-ledfx` | `build.yml` | `pypi` |
 | [samplerate-ledfx](https://github.com/LedFx/samplerate-ledfx) | `samplerate-ledfx` | `ci.yml` | `pypi` |
 
